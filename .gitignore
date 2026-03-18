@@ -1,0 +1,6 @@
+node_modules/
+.nvm/
+.npm/
+*.sock
+frontend/.next/cache/
+backend/.env

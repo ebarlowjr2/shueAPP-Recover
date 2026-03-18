@@ -1,0 +1,212 @@
+{
+  "version": 3,
+  "pages404": true,
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/product/[id]",
+      "regex": "^/product/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/product/(?<nxtPid>[^/]+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/add-listing",
+      "regex": "^/add\\-listing(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/add\\-listing(?:/)?$"
+    },
+    {
+      "page": "/admin",
+      "regex": "^/admin(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin(?:/)?$"
+    },
+    {
+      "page": "/admin/seed-controls",
+      "regex": "^/admin/seed\\-controls(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/seed\\-controls(?:/)?$"
+    },
+    {
+      "page": "/cart",
+      "regex": "^/cart(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/cart(?:/)?$"
+    },
+    {
+      "page": "/explore",
+      "regex": "^/explore(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore(?:/)?$"
+    },
+    {
+      "page": "/explore/auctions",
+      "regex": "^/explore/auctions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore/auctions(?:/)?$"
+    },
+    {
+      "page": "/explore/hero",
+      "regex": "^/explore/hero(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore/hero(?:/)?$"
+    },
+    {
+      "page": "/explore/inventory",
+      "regex": "^/explore/inventory(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore/inventory(?:/)?$"
+    },
+    {
+      "page": "/explore/popular",
+      "regex": "^/explore/popular(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore/popular(?:/)?$"
+    },
+    {
+      "page": "/explore/preorders",
+      "regex": "^/explore/preorders(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore/preorders(?:/)?$"
+    },
+    {
+      "page": "/explore/raffles",
+      "regex": "^/explore/raffles(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore/raffles(?:/)?$"
+    },
+    {
+      "page": "/explore/requests",
+      "regex": "^/explore/requests(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore/requests(?:/)?$"
+    },
+    {
+      "page": "/explore/sponsored",
+      "regex": "^/explore/sponsored(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore/sponsored(?:/)?$"
+    },
+    {
+      "page": "/explore/top-sellers",
+      "regex": "^/explore/top\\-sellers(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore/top\\-sellers(?:/)?$"
+    },
+    {
+      "page": "/explore/trending",
+      "regex": "^/explore/trending(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/explore/trending(?:/)?$"
+    },
+    {
+      "page": "/faq",
+      "regex": "^/faq(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/faq(?:/)?$"
+    },
+    {
+      "page": "/favicon.ico",
+      "regex": "^/favicon\\.ico(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/favicon\\.ico(?:/)?$"
+    },
+    {
+      "page": "/find-sellers",
+      "regex": "^/find\\-sellers(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/find\\-sellers(?:/)?$"
+    },
+    {
+      "page": "/image-upload",
+      "regex": "^/image\\-upload(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/image\\-upload(?:/)?$"
+    },
+    {
+      "page": "/inventory/page",
+      "regex": "^/inventory/page(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/inventory/page(?:/)?$"
+    },
+    {
+      "page": "/notifications",
+      "regex": "^/notifications(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/notifications(?:/)?$"
+    },
+    {
+      "page": "/order-history",
+      "regex": "^/order\\-history(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/order\\-history(?:/)?$"
+    },
+    {
+      "page": "/requests",
+      "regex": "^/requests(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/requests(?:/)?$"
+    },
+    {
+      "page": "/seller",
+      "regex": "^/seller(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/seller(?:/)?$"
+    },
+    {
+      "page": "/sponsor",
+      "regex": "^/sponsor(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/sponsor(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSuffix": ".prefetch.rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments"
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

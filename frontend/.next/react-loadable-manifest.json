@@ -1,0 +1,81 @@
+{
+  "app/explore/inventory/inventory-client.tsx -> react-mapbox-gl": {
+    "id": 7869,
+    "files": [
+      "static/chunks/c36f3faa.90413219fb721fee.js",
+      "static/chunks/7869.1a1f68cbff1df4b6.js"
+    ]
+  },
+  "components/Map/ClusteredPoints.tsx -> react-mapbox-gl": {
+    "id": 7869,
+    "files": [
+      "static/chunks/50d3ae47.305df0a5f292a59b.js",
+      "static/chunks/5513.07a2ef8a2a42a4ed.js",
+      "static/chunks/c36f3faa.90413219fb721fee.js",
+      "static/chunks/7869.1a1f68cbff1df4b6.js"
+    ]
+  },
+  "components/Map/Map.tsx -> react-mapbox-gl": {
+    "id": 7869,
+    "files": [
+      "static/chunks/50d3ae47.305df0a5f292a59b.js",
+      "static/chunks/5513.07a2ef8a2a42a4ed.js",
+      "static/chunks/c36f3faa.90413219fb721fee.js",
+      "static/chunks/7869.1a1f68cbff1df4b6.js"
+    ]
+  },
+  "hooks/useHomeSectionsRemote.ts -> @/api/auctions": {
+    "id": 6355,
+    "files": [
+      "static/chunks/6355.e8b63bb506c43749.js"
+    ]
+  },
+  "hooks/useHomeSectionsRemote.ts -> @/api/home": {
+    "id": 5110,
+    "files": [
+      "static/chunks/8545-b329fa1a3c2a1b14.js",
+      "static/chunks/5110.21366a092c77b35e.js"
+    ]
+  },
+  "hooks/useHomeSectionsRemote.ts -> @/api/products": {
+    "id": 9437,
+    "files": [
+      "static/chunks/9437.8bf4b8c9f4edee42.js"
+    ]
+  },
+  "hooks/useHomeSectionsRemote.ts -> @/api/raffles": {
+    "id": 6296,
+    "files": [
+      "static/chunks/6296.000f415ba3d8789a.js"
+    ]
+  },
+  "lib/data.ts -> @/api/auctions": {
+    "id": 4396,
+    "files": [
+      "static/chunks/6355.e8b63bb506c43749.js",
+      "static/chunks/4396.7f51cac639f9046b.js"
+    ]
+  },
+  "lib/data.ts -> @/api/home": {
+    "id": 6134,
+    "files": [
+      "static/chunks/8545-b329fa1a3c2a1b14.js",
+      "static/chunks/5110.21366a092c77b35e.js",
+      "static/chunks/6134.4db6f0ed4286ea04.js"
+    ]
+  },
+  "lib/data.ts -> @/api/products": {
+    "id": 6490,
+    "files": [
+      "static/chunks/9437.8bf4b8c9f4edee42.js",
+      "static/chunks/6490.af3fc5ba889a9a98.js"
+    ]
+  },
+  "lib/data.ts -> @/api/raffles": {
+    "id": 8733,
+    "files": [
+      "static/chunks/6296.000f415ba3d8789a.js",
+      "static/chunks/8733.8cc9c380ddefe645.js"
+    ]
+  }
+}

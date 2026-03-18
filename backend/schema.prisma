@@ -1,0 +1,1077 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =====================================
+// USER AND AUTHENTICATION MODELS
+// =====================================
+
+model User {
+  id          String    @id @default(cuid())
+  email       String    @unique
+  username    String    @unique
+  firstName   String
+  lastName    String
+  avatar      String?
+  bio         String?
+  phoneNumber String
+  dateOfBirth DateTime?
+  verified    Boolean   @default(false)
+  role        UserRole  @default(USER)
+
+  // Authentication fields
+  passwordHash           String?
+  passwordSalt           String?
+  emailVerificationToken String?
+  phoneVerificationCode  String?
+  passwordResetToken     String?
+  passwordResetExpires   DateTime?
+
+  // OAuth information
+  oauthProvider String? // google, apple, facebook
+  oauthId       String?
+
+  // Verification status
+  emailVerified    Boolean  @default(false)
+  phoneVerified    Boolean  @default(false)
+  identityVerified Boolean?
+
+  // Profile enhancement
+  shoeSize         String?
+  favoriteBrands   String[]
+  buyingPreference String? // buying, selling, both
+
+  // Seller information
+  canSell         Boolean @default(false)
+  stripeConnectId String?
+
+  // Location
+  location UserLocation?
+
+  // Preferences
+  preferences UserPreferences?
+
+  // New relations for settings, addresses, payment methods, badges, follows
+  settings       UserSettings?
+  addresses      Address[]
+  paymentMethods PaymentMethod[]
+  userBadges     UserBadge[]
+  followers      Follow[]        @relation("Following")
+  following      Follow[]        @relation("Follower")
+
+  // Seller verification
+  sellerVerification SellerVerification?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  inventoryItems     InventoryItem[]
+  auctions           Auction[]           @relation("SellerAuctions")
+  bids               Bid[]
+  autoBids           AutoBid[]
+  watchedAuctions    WatchedAuction[]
+  raffles            Raffle[]
+  raffleEntries      RaffleEntry[]
+  preorders          Preorder[]
+  preorderEntries    PreorderEntry[]
+  inventoryPreorders InventoryPreorder[]
+  orders             Order[]
+  requests           Request[]
+  requestOffers      RequestOffer[]
+  sellerReviews      SellerReview[]      @relation("SellerReviews")
+  buyerReviews       SellerReview[]      @relation("BuyerReviews")
+  auctionActivities  AuctionActivity[]
+  wonAuctions        Auction[]           @relation("WinnerAuctions")
+
+  @@map("users")
+}
+
+model UserLocation {
+  id        String  @id @default(cuid())
+  userId    String  @unique
+  address   String?
+  city      String
+  state     String
+  zipCode   String
+  country   String
+  latitude  Float?
+  longitude Float?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_locations")
+}
+
+model UserPreferences {
+  id       String @id @default(cuid())
+  userId   String @unique
+  theme    String @default("system") // light, dark, system
+  language String @default("en")
+
+  // Notification preferences (stored as JSON)
+  notifications Json
+  privacy       Json
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+model SellerVerification {
+  id                 String             @id @default(cuid())
+  userId             String             @unique
+  fullLegalName      String
+  address            String
+  dateOfBirth        DateTime
+  ssnLast4           String?
+  nationalIdNumber   String?
+  governmentIdScan   String?
+  stripeAccountId    String?
+  verificationStatus VerificationStatus @default(PENDING)
+  verifiedAt         DateTime?
+  rejectionReason    String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("seller_verifications")
+}
+
+enum UserRole {
+  USER
+  SELLER
+  ADMIN
+  MODERATOR
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+// =====================================
+// PRODUCT AND LISTING MODELS
+// =====================================
+
+model Product {
+  id               String          @id @default(cuid())
+  name             String
+  brand            String
+  colorway         String
+  silhouette       String?
+  releaseDate      DateTime
+  // Store money as integer cents for accuracy (use dollars*100 conversion in services)
+  retailPriceCents Int
+  sku              String?         @unique
+  // Images are normalized into ProductImage
+  images           ProductImage[]
+  category         ProductCategory
+  // `condition` moved to `InventoryItem` because condition is specific to a seller's
+  // inventory instance (new/used/defects etc). Product is a global template.
+  styleID          String?
+  description      String?
+  features         String[]
+  // Trending score - incremented when product is fetched via custom queries
+  // Stored as Float between 0.0 and 1.0
+  trending         Float           @default(0)
+
+  // Resell links (stored as JSON)
+  resellLinks Json?
+
+  // Inventory + pricing + sources
+  inventory    InventoryItem[]
+  priceHistory PriceHistory[]
+  sources      ProductDataSource[]
+
+  // Sync and activity
+  isActive     Boolean   @default(true)
+  lastSyncedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  // Product is now a global template and is decoupled from any single seller.
+  // Sellers own inventory items that reference product templates.
+  auctions Auction[]
+  sponsors Sponsor[]
+
+  @@index([brand])
+  @@index([styleID])
+  @@index([releaseDate])
+  @@index([isActive])
+  @@map("products")
+}
+
+model ProductImage {
+  id           String  @id @default(cuid())
+  productId    String
+  url          String
+  thumbnailUrl String?
+  orderIndex   Int     @default(0)
+  isPrimary    Boolean @default(false)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_images")
+}
+
+model Sponsor {
+  id        String    @id @default(cuid())
+  productId String
+  startsAt  DateTime  @default(now())
+  endsAt    DateTime?
+  priority  Int       @default(0)
+  metadata  Json      @default("{}")
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  // Relation to Product
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("sponsors")
+}
+
+// `ProductSize` model removed: sizes are represented by `InventoryItem` per seller.
+
+// note: inventory item condition now uses the ProductCondition enum defined earlier
+
+enum AvailabilityStatus {
+  AVAILABLE
+  PREORDER
+  BACKORDER
+  DISCONTINUED
+}
+
+enum SyncStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model InventoryItem {
+  id                  String             @id @default(cuid())
+  productId           String
+  sellerId            String
+  size                String
+  quantity            Int                @default(0)
+  reserved            Int                @default(0)
+  available           Int                @default(0)
+  availabilityStatus  AvailabilityStatus @default(AVAILABLE)
+  preorderReleaseDate DateTime?
+  preorderCap         Int?
+  preorderedCount     Int                @default(0)
+  location            String?
+  // Geographic location stored as GeoJSON (Feature/Point). Use WGS84 coordinates inside the GeoJSON geometry.
+  geo                 Json?
+  // Condition moved to inventory items: use ProductCondition to represent
+  // more detailed condition values (NEW, NEW_WITH_DEFECTS, NEW_NO_BOX, etc.)
+  condition           ProductCondition   @default(NEW)
+  // price fields stored in integer cents
+  costPriceCents      Int?
+  sellingPriceCents   Int?
+  lastRestocked       DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  seller User @relation(fields: [sellerId], references: [id])
+
+  // Relations to auction/raffle when inventory items are used as the source
+  auctions           Auction[]
+  raffles            Raffle[]
+  images             InventoryImage[]
+  inventoryPreorders InventoryPreorder[]
+
+  @@unique([productId, size, sellerId])
+  @@index([productId, sellerId])
+  @@map("inventory_items")
+}
+
+// Inventory-level preorder reservations (per inventory item / size)
+model InventoryPreorder {
+  id              String                  @id @default(cuid())
+  inventoryItemId String
+  userId          String?
+  orderId         String?
+  orderRef        String? // optional external or legacy order id or reference
+  quantity        Int
+  status          InventoryPreorderStatus @default(OPEN)
+  notes           String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+  user          User?         @relation(fields: [userId], references: [id])
+  order         Order?        @relation(fields: [orderId], references: [id])
+
+  @@index([inventoryItemId, status])
+  @@map("inventory_preorders")
+}
+
+enum InventoryPreorderStatus {
+  OPEN
+  RELEASED
+  CANCELLED
+}
+
+model PriceHistory {
+  id          String            @id @default(cuid())
+  productId   String
+  size        String?
+  priceCents  Int
+  marketplace String
+  condition   ProductCondition?
+  currency    String            @default("USD")
+  recordedAt  DateTime          @default(now())
+  createdAt   DateTime          @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, marketplace])
+  @@index([recordedAt])
+  @@map("price_history")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELLED
+  FULFILLED
+}
+
+// Persisted Orders (minimal schema for linking preorders)
+model Order {
+  id         String      @id @default(cuid())
+  userId     String?
+  totalCents Int?
+  currency   String      @default("USD")
+  status     OrderStatus @default(PENDING)
+  metadata   Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user               User?               @relation(fields: [userId], references: [id])
+  inventoryPreorders InventoryPreorder[]
+
+  @@map("orders")
+}
+
+model ProductDataSource {
+  id         String     @id @default(cuid())
+  productId  String
+  provider   String
+  sourceId   String?
+  sourceUrl  String?
+  priority   Int        @default(0)
+  isActive   Boolean    @default(true)
+  lastSynced DateTime?
+  syncStatus SyncStatus @default(PENDING)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, provider])
+  @@index([productId])
+  @@map("product_data_sources")
+}
+
+enum ProductCategory {
+  SNEAKERS
+  APPAREL
+  ACCESSORIES
+  COLLECTIBLES
+  OTHER
+}
+
+// =====================================
+// User settings, addresses, payment methods, badges, follows
+// =====================================
+
+model UserSettings {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  currency               String   @default("USD")
+  sizeSystem             String   @default("US")
+  timezone               String   @default("UTC")
+  defaultPaymentMethodId String?
+  meta                   Json     @default("{}")
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_settings")
+}
+
+enum AddressType {
+  SHIPPING
+  BILLING
+}
+
+model Address {
+  id         String      @id @default(cuid())
+  userId     String
+  label      String?
+  line1      String
+  line2      String?
+  city       String
+  state      String?
+  postalCode String
+  country    String
+  type       AddressType @default(SHIPPING)
+  isDefault  Boolean     @default(false)
+  meta       Json        @default("{}")
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  paymentMethods PaymentMethod[] @relation("BillingAddress")
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+enum PaymentMethodType {
+  CARD
+  APPLE_PAY
+  GOOGLE_PAY
+  PAYPAL
+}
+
+model PaymentMethod {
+  id               String            @id @default(cuid())
+  userId           String
+  type             PaymentMethodType
+  provider         String?
+  last4            String?
+  expiryMonth      Int?
+  expiryYear       Int?
+  billingAddressId String?
+  isDefault        Boolean           @default(false)
+  tokenRef         String?
+  metadata         Json              @default("{}")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  billingAddress Address? @relation("BillingAddress", fields: [billingAddressId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("payment_methods")
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String?
+  iconUrl     String?
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userBadges UserBadge[]
+
+  @@map("badges")
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  badgeId   String
+  awardedBy String?
+  reason    String?
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@index([userId])
+  @@map("user_badges")
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId])
+  @@index([followerId])
+  @@map("follows")
+}
+
+enum ProductCondition {
+  NEW
+  NEW_WITH_DEFECTS
+  NEW_NO_BOX
+  VERY_GOOD
+  GOOD
+  FAIR
+  POOR
+}
+
+// =====================================
+// AUCTION MODELS
+// =====================================
+
+model Auction {
+  id                String           @id @default(cuid())
+  productId         String?
+  sellerId          String
+  inventoryItemId   String?
+  startingBidCents  Int
+  currentBidCents   Int
+  buyNowCents       Int?
+  reservePriceCents Int?
+  startDate         DateTime
+  endDate           DateTime
+  status            AuctionStatus    @default(DRAFT)
+  bidCount          Int              @default(0)
+  watcherCount      Int              @default(0)
+  size              String
+  condition         ProductCondition
+  description       String
+  // store shipping cost in cents
+  shippingCostCents Int?
+  paymentMethods    String[] // Array of payment method strings
+  returnPolicy      String?
+  finalPriceCents   Int?
+  winnerId          String?
+  winnerName        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  product       Product?          @relation(fields: [productId], references: [id])
+  seller        User              @relation("SellerAuctions", fields: [sellerId], references: [id])
+  winner        User?             @relation("WinnerAuctions", fields: [winnerId], references: [id])
+  inventoryItem InventoryItem?    @relation(fields: [inventoryItemId], references: [id])
+  bids          Bid[]
+  autoBids      AutoBid[]
+  watchedBy     WatchedAuction[]
+  activities    AuctionActivity[]
+
+  @@index([inventoryItemId])
+  @@map("auctions")
+}
+
+model Bid {
+  id          String   @id @default(cuid())
+  auctionId   String
+  bidderId    String
+  bidderName  String
+  // amount in integer cents
+  amountCents Int
+  timestamp   DateTime @default(now())
+  isWinning   Boolean  @default(false)
+  isAutoBid   Boolean  @default(false)
+
+  // Relations
+  auction Auction @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  bidder  User    @relation(fields: [bidderId], references: [id])
+
+  @@map("bids")
+}
+
+model AutoBid {
+  id                   String  @id @default(cuid())
+  auctionId            String
+  bidderId             String
+  // amounts in cents
+  maxAmountCents       Int
+  incrementAmountCents Int
+  isActive             Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  auction Auction @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  bidder  User    @relation(fields: [bidderId], references: [id])
+
+  @@map("auto_bids")
+}
+
+model WatchedAuction {
+  id            String  @id @default(cuid())
+  userId        String
+  auctionId     String
+  notifications Boolean @default(true)
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  user    User    @relation(fields: [userId], references: [id])
+  auction Auction @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, auctionId])
+  @@map("watched_auctions")
+}
+
+model AuctionActivity {
+  id        String              @id @default(cuid())
+  auctionId String
+  userId    String?
+  type      AuctionActivityType
+  message   String
+  metadata  Json?
+  timestamp DateTime            @default(now())
+
+  // Relations
+  auction Auction @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id])
+
+  @@map("auction_activities")
+}
+
+enum AuctionStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  ENDED
+  CANCELLED
+  SOLD
+  PAYMENT_PENDING
+  COMPLETED
+}
+
+enum AuctionActivityType {
+  BID_PLACED
+  OUTBID
+  AUCTION_WON
+  AUCTION_ENDED
+  AUCTION_CANCELLED
+  RESERVE_MET
+  AUTO_BID_ACTIVATED
+}
+
+// =====================================
+// RAFFLE MODELS
+// =====================================
+
+model Raffle {
+  id               String @id @default(cuid())
+  inventoryItemId  String
+  // prices in cents
+  retailPriceCents Int
+  entryPriceCents  Int
+
+  totalEntries Int          @default(0)
+  maxEntries   Int
+  startDate    DateTime
+  endDate      DateTime
+  drawDate     DateTime
+  status       RaffleStatus @default(UPCOMING)
+  sizes        String[]
+  description  String
+  rules        String[]
+  winnerId     String?
+  winnerName   String?
+  sellerId     String
+  sellerName   String?
+  entryLimit   Int? // Max entries per person
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  seller        User          @relation(fields: [sellerId], references: [id])
+  entries       RaffleEntry[]
+  winner        RaffleWinner?
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id])
+
+  @@map("raffles")
+}
+
+model InventoryImage {
+  id              String  @id @default(cuid())
+  inventoryItemId String
+  url             String
+  thumbnailUrl    String?
+  orderIndex      Int     @default(0)
+  isPrimary       Boolean @default(false)
+
+  inventoryItem InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+  @@map("inventory_images")
+}
+
+model RaffleEntry {
+  id            String        @id @default(cuid())
+  raffleId      String
+  userId        String
+  userName      String
+  entryCount    Int
+  totalCost     Float
+  selectedSizes String[]
+  paymentStatus PaymentStatus @default(PENDING)
+  transactionId String?
+
+  timestamp DateTime @default(now())
+
+  // Relations
+  raffle Raffle @relation(fields: [raffleId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("raffle_entries")
+}
+
+model RaffleWinner {
+  id             String    @id @default(cuid())
+  raffleId       String    @unique
+  userId         String
+  userName       String
+  selectedSize   String
+  winningEntryId String
+  claimed        Boolean   @default(false)
+  claimedAt      DateTime?
+
+  timestamp DateTime @default(now())
+
+  // Relations
+  raffle Raffle @relation(fields: [raffleId], references: [id], onDelete: Cascade)
+
+  @@map("raffle_winners")
+}
+
+enum RaffleStatus {
+  UPCOMING
+  ACTIVE
+  DRAWING
+  ENDED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+// =====================================
+// PREORDER MODELS
+// =====================================
+
+model Preorder {
+  id                String         @id @default(cuid())
+  productName       String
+  brand             String
+  colorway          String
+  images            String[]
+  retailPrice       Float
+  preorderPrice     Float
+  releaseDate       DateTime
+  preorderStartDate DateTime
+  preorderEndDate   DateTime
+  status            PreorderStatus @default(UPCOMING)
+  availableSizes    String[]
+  totalOrders       Int            @default(0)
+  maxOrders         Int
+  sellerId          String
+  sellerName        String?
+  description       String
+  features          String[]
+  depositRequired   Float
+  depositPercentage Float?
+  shippingDate      DateTime
+  estimatedDelivery DateTime?
+  refundPolicy      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  seller  User             @relation(fields: [sellerId], references: [id])
+  entries PreorderEntry[]
+  updates PreorderUpdate[]
+
+  @@map("preorders")
+}
+
+model PreorderEntry {
+  id               String              @id @default(cuid())
+  preorderId       String
+  userId           String
+  userName         String
+  quantity         Int
+  selectedSizes    Json // Array of PreorderSizeSelection
+  totalAmount      Float
+  depositPaid      Float
+  remainingBalance Float
+  status           PreorderEntryStatus @default(PENDING)
+  orderDate        DateTime            @default(now())
+  expectedDelivery DateTime?
+  trackingNumber   String?
+  notes            String?
+
+  // Relations
+  preorder Preorder @relation(fields: [preorderId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@map("preorder_entries")
+}
+
+model PreorderUpdate {
+  id               String             @id @default(cuid())
+  preorderId       String
+  title            String
+  message          String
+  updateType       PreorderUpdateType
+  affectsAllOrders Boolean            @default(true)
+  targetUserIds    String[]
+
+  timestamp DateTime @default(now())
+
+  // Relations
+  preorder Preorder @relation(fields: [preorderId], references: [id], onDelete: Cascade)
+
+  @@map("preorder_updates")
+}
+
+enum PreorderStatus {
+  UPCOMING
+  ACTIVE
+  SOLD_OUT
+  ENDED
+  CANCELLED
+  IN_PRODUCTION
+  SHIPPING
+  COMPLETED
+}
+
+enum PreorderEntryStatus {
+  PENDING
+  CONFIRMED
+  DEPOSIT_PAID
+  BALANCE_DUE
+  PAID_IN_FULL
+  IN_PRODUCTION
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PreorderUpdateType {
+  STATUS_CHANGE
+  DELIVERY_UPDATE
+  PAYMENT_REMINDER
+  PRODUCTION_UPDATE
+  GENERAL_ANNOUNCEMENT
+}
+
+// =====================================
+// REQUEST MODELS
+// =====================================
+
+model Request {
+  id            String         @id @default(cuid())
+  productName   String
+  brand         String
+  size          String
+  maxPrice      Float
+  requesterId   String
+  requesterName String
+  description   String
+  location      String
+  condition     String?
+  urgency       RequestUrgency @default(MEDIUM)
+  expiryDate    DateTime?
+  images        String[]
+  tags          String[]
+  status        RequestStatus  @default(ACTIVE)
+
+  createdDate DateTime @default(now())
+
+  // Relations
+  requester User           @relation(fields: [requesterId], references: [id])
+  offers    RequestOffer[]
+  matches   RequestMatch[]
+
+  @@map("requests")
+}
+
+model RequestOffer {
+  id                String      @id @default(cuid())
+  requestId         String
+  sellerId          String
+  sellerName        String
+  price             Float
+  condition         String
+  description       String
+  images            String[]
+  estimatedDelivery DateTime?
+  status            OfferStatus @default(PENDING)
+  expiryDate        DateTime?
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  seller  User    @relation(fields: [sellerId], references: [id])
+
+  @@map("request_offers")
+}
+
+model RequestMatch {
+  id           String   @id @default(cuid())
+  requestId    String
+  productId    String?
+  auctionId    String?
+  matchScore   Int // 0-100
+  matchReasons String[]
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  request Request @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@map("request_matches")
+}
+
+enum RequestStatus {
+  ACTIVE
+  FULFILLED
+  EXPIRED
+  CANCELLED
+  ON_HOLD
+}
+
+enum RequestUrgency {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+}
+
+// =====================================
+// SELLER AND REVIEW MODELS
+// =====================================
+
+model SellerReview {
+  id        String  @id @default(cuid())
+  buyerId   String
+  buyerName String
+  sellerId  String
+  productId String?
+  auctionId String?
+  title     String
+  comment   String
+  verified  Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  // Relations
+  buyer  User @relation("BuyerReviews", fields: [buyerId], references: [id])
+  seller User @relation("SellerReviews", fields: [sellerId], references: [id])
+
+  @@map("seller_reviews")
+}
+
+model SafeLocation {
+  id        String           @id @default(cuid())
+  name      String
+  address   String
+  city      String
+  state     String
+  latitude  Float
+  longitude Float
+  type      SafeLocationType
+  hours     Json // BusinessHours as JSON
+  amenities String[]
+  rating    Float            @default(0)
+  verified  Boolean          @default(false)
+
+  @@map("safe_locations")
+}
+
+enum SafeLocationType {
+  POLICE_STATION
+  PUBLIC_PLACE
+  SHOPPING_CENTER
+  COMMUNITY_CENTER
+  OTHER
+}
+
+// =====================================
+// SYSTEM AND UTILITY MODELS
+// =====================================
+
+model BrandTrend {
+  id               String  @id @default(cuid())
+  brand            String  @unique
+  logo             String?
+  productCount     Int     @default(0)
+  averagePrice     Float   @default(0)
+  trendDirection   String  @default("stable") // up, down, stable
+  changePercentage Float   @default(0)
+
+  updatedAt DateTime @updatedAt
+
+  @@map("brand_trends")
+}
+
+model ActivityItem {
+  id          String       @id @default(cuid())
+  type        ActivityType
+  title       String
+  description String
+  userId      String?
+  userName    String?
+  productId   String?
+  auctionId   String?
+  amount      Float?
+  imageUrl    String?
+
+  timestamp DateTime @default(now())
+
+  @@map("activity_items")
+}
+
+enum ActivityType {
+  AUCTION_WON
+  ITEM_SOLD
+  RAFFLE_WON
+  NEW_LISTING
+  PRICE_DROP
+  BACK_IN_STOCK
+  PREORDER_OPENED
+  REQUEST_FULFILLED
+}
